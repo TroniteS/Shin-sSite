@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="en" >
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Network Forensics Analyzer - Matrix Theme</title>
+
+  <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="styles.css"></script>
+
+  <style>
+    /* Base & reset */
+    * {
+      box-sizing: border-box;
+      margin: 0; padding: 0;
+      font-family: 'Consolas', monospace, monospace;
+      user-select: none;
+    }
+    body {
+      background-color: #001a00;
+      color: #22c55e;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 1rem;
+      background-image:
+        linear-gradient(to bottom, rgba(34,197,94,0.05) 1px, transparent 1px),
+        linear-gradient(to right, rgba(34,197,94,0.05) 1px, transparent 1px);
+      background-size: 40px 40px;
+    }
+
+    #app {
+      display: flex;
+      width: 100%;
+      max-width: 1200px;
+      height: 90vh;
+      background: #002800cc;
+      border-radius: 12px;
+      box-shadow: 0 0 35px #22cc2288;
+      overflow: hidden;
+    }
+
+    /* Left sidebar panel */
+    .sidebar {
+      width: 240px;
+      background-color: #003300cc;
+      border-right: 2px solid #22cc22;
+      display: flex;
+      flex-direction: column;
+      padding: 1rem 0;
+      user-select: none;
+    }
+
+    .sidebar h2 {
+      color: #22c55e;
+      font-weight: 700;
+      text-align: center;
+      margin-bottom: 2rem;
+      letter-spacing: 0.12em;
+      text-shadow: 0 0 10px #00ff00cc;
+    }
+
+    .sidebar button {
+      background: transparent;
+      border: none;
+      color: #22c55e;
+      padding: 1rem 1.5rem;
+      font-weight: 600;
+      font-size: 1.05rem;
+      text-align: left;
+      cursor: pointer;
+      border-left: 4px solid transparent;
+      transition: all 0.3s ease;
+      width: 100%;
+    }
+    .sidebar button.active,
+    .sidebar button:hover {
+      background-color: #116611cc;
+      border-left-color: #22ff22;
+      box-shadow: 0 0 20px #22ff22bb;
+      color: #aaffaa;
+      font-weight: 700;
+      text-shadow: 0 0 8px #33ff33cc;
+    }
+
+    /* Main content area */
+    .main-content {
+      flex-grow: 1;
+      padding: 1.5rem 2rem;
+      overflow-y: auto;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+    }
+
+    h1 {
+      text-align: center;
+      color: #22c55e;
+      text-shadow: 0 0 15px #00ff00aa;
+      letter-spacing: 0.15em;
+      margin-bottom: 1rem;
+      user-select: none;
+    }
+
+    /* Upload controls */
+    .upload-section {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    input[type="file"] {
+      background-color: #004400;
+      color: #22c55e;
+      border: 1px solid #22c55e;
+      padding: 0.5rem 1rem;
+      border-radius: 8px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: background-color 0.3s ease;
+    }
+    input[type="file"]:hover:not(:disabled) {
+      background-color: #117711;
+    }
+    input[type="file"]:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    button {
+      background-color: #22c55e;
+      border: none;
+      padding: 0.55rem 1.5rem;
+      font-weight: 700;
+      color: #002200;
+      border-radius: 8px;
+      cursor: pointer;
+      box-shadow: 0 0 8px #00cc00bb;
+      transition: background-color 0.3s ease, color 0.3s ease;
+      user-select: none;
+    }
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+    button:hover:not(:disabled) {
+      background-color: #00ff00;
+      color: #003300;
+      box-shadow: 0 0 15px #00ff00dd;
+    }
+
+    /* Loading spinner */
+    .spinner {
+      border: 4px solid #004400;
+      border-top: 4px solid #22c55e;
+      border-radius: 50%;
+      width: 18px;
+      height: 18px;
+      animation: spin 1s linear infinite;
+      margin-left: 8px;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* Error message */
+    .error-msg {
+      color: #ff4444;
+      font-weight: 700;
+      text-align: center;
+      margin: 0.5rem 0 1rem 0;
+      text-shadow: 0 0 8px #ff4444bb;
+      user-select: text;
+    }
+
+    /* Instructor banner */
+    .instructor-banner {
+      background-color: #004400cc;
+      border: 1px solid #22ff22;
+      color: #ccffcc;
+      font-weight: 700;
+      text-align: center;
+      padding: 0.5rem 1rem;
+      margin-bottom: 1rem;
+      letter-spacing: 0.12em;
+      box-shadow: 0 0 12px #33ff33cc;
+      user-select: none;
+    }
+
+    /* Sections styling */
+    section {
+      flex-grow: 1;
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: #22c55e #001a00;
+    }
+    section::-webkit-scrollbar {
+      width: 10px;
+    }
+    section::-webkit-scrollbar-track {
+      background: #001a00;
+    }
+    section::-webkit-scrollbar-thumb {
+      background-color: #22c55e;
+      border-radius: 10px;
+      border: 2px solid #001a00;
+    }
+
+    /* Timeline chart */
+    #timelineChart {
+      width: 100%;
+      height: 300px;
+      border: 1px solid #115511;
+      border-radius: 8px;
+      background-color: #002200cc;
+      box-shadow: 0 0 15px #22cc2288;
+    }
+
+    /* Packet filter input */
+    .filter-input {
+      max-width: 360px;
+      margin-bottom: 1rem;
+      text-align: center;
+    }
+    .filter-input input {
+      width: 100%;
+      padding: 0.5rem 0.8rem;
+      font-family: monospace;
+      font-weight: 600;
+      background-color: #004400;
+      border: 1px solid #22c55e;
+      border-radius: 8px;
+      color: #22c55e;
+      box-shadow: inset 0 0 6px #22cc22aa;
+      transition: background-color 0.3s ease;
+      user-select: text;
+    }
+    .filter-input input::placeholder {
+      font-style: italic;
+      color: #44ff4499;
+    }
+    .filter-input input:focus {
+      background-color: #005500;
+      outline: none;
+      box-shadow: inset 0 0 12px #00ff00bb;
+    }
+
+    /* Table container scroll */
+    .table-container {
+      max-height: 450px;
+      overflow-y: auto;
+      border-radius: 8px;
+      box-shadow: 0 0 12px #22cc2288;
+    }
+
+    /* Table styling */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.87rem;
+      background-color: #003300cc;
+      color: #bbffbb;
+      border-radius: 8px;
+      box-shadow: 0 0 12px #22cc2288 inset;
+      user-select: text;
+    }
+    thead tr {
+      background-color: #116611;
+      box-shadow: inset 0 0 12px #33cc33;
+    }
+    thead th {
+      padding: 0.8rem 0.5rem;
+      text-align: left;
+      border-right: 1px solid #228822;
+      user-select: text;
+      text-shadow: 0 0 4px #00cc00aa;
+    }
+    tbody tr {
+      border-bottom: 1px solid #114411;
+      cursor: default;
+      transition: background-color 0.25s ease;
+    }
+    tbody tr:hover {
+      background-color: #117711cc;
+      color: #e0ffe0;
+      text-shadow: 0 0 10px #22ff22;
+    }
+    tbody td {
+      padding: 0.45rem 0.6rem;
+      border-right: 1px solid #114411;
+      white-space: nowrap;
+      font-family: monospace;
+      text-shadow: 0 0 3px #22cc22aa;
+    }
+
+    /* Summary section styling */
+    .summary-list {
+      font-family: monospace;
+      text-shadow: 0 0 6px #22cc2288;
+      list-style: none;
+      padding-left: 1rem;
+      margin-top: 0.4rem;
+      max-width: 400px;
+    }
+    .summary-list li {
+      margin-bottom: 0.3rem;
+    }
+
+    /* Chain of Custody styling */
+    .custody-log {
+      background-color: #003300cc;
+      border: 1px solid #22c55e;
+      border-radius: 8px;
+      padding: 1rem;
+      margin-bottom: 1rem;
+    }
+
+    .custody-entry {
+      background-color: #004400cc;
+      border-left: 3px solid #22c55e;
+      padding: 0.5rem 1rem;
+      margin-bottom: 0.5rem;
+      border-radius: 4px;
+    }
+
+    .custody-timestamp {
+      color: #88ff88;
+      font-size: 0.9em;
+      font-weight: bold;
+    }
+
+    .custody-action {
+      color: #ccffcc;
+      margin-left: 1rem;
+    }
+
+    /* Investigation Summary styling */
+    .investigation-summary {
+      background-color: #003300cc;
+      border: 1px solid #22c55e;
+      border-radius: 8px;
+      padding: 1rem;
+      margin-bottom: 1rem;
+    }
+
+    .summary-section {
+      margin-bottom: 1.5rem;
+    }
+
+    .summary-section h3 {
+      color: #22c55e;
+      border-bottom: 1px solid #22c55e;
+      padding-bottom: 0.5rem;
+      margin-bottom: 1rem;
+    }
+
+    .editable-textarea {
+      width: 100%;
+      min-height: 120px;
+      background-color: #004400;
+      border: 1px solid #22c55e;
+      border-radius: 8px;
+      color: #22c55e;
+      padding: 0.8rem;
+      font-family: monospace;
+      font-size: 0.9rem;
+      resize: vertical;
+      user-select: text;
+    }
+
+    .editable-textarea:focus {
+      background-color: #005500;
+      outline: none;
+      box-shadow: inset 0 0 12px #00ff00bb;
+    }
+
+    .summary-info {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1rem;
+    }
+
+    .info-card {
+      background-color: #004400cc;
+      border: 1px solid #116611;
+      border-radius: 8px;
+      padding: 1rem;
+    }
+
+    .info-card h4 {
+      color: #22c55e;
+      margin-bottom: 0.5rem;
+      font-size: 1rem;
+    }
+
+    .info-value {
+      color: #ccffcc;
+      font-family: monospace;
+      font-size: 0.9rem;
+    }
+
+    /* Export buttons */
+    .export-section {
+      margin-top: 1rem;
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    /* Responsive */
+    @media (max-width: 900px) {
+      #app {
+        flex-direction: column;
+        height: auto;
+      }
+      .sidebar {
+        width: 100%;
+        flex-direction: row;
+        overflow-x: auto;
+        padding: 0.5rem 0;
+        border-right: none;
+        border-bottom: 2px solid #22cc22;
+      }
+      .sidebar button {
+        flex: 1;
+        padding: 0.7rem 0.5rem;
+        font-size: 0.9rem;
+        border-left: none;
+        border-bottom: 3px solid transparent;
+        text-align: center;
+      }
+      .sidebar button.active,
+      .sidebar button:hover {
+        border-left: none;
+        border-bottom-color: #22ff22;
+      }
+      .main-content {
+        padding: 1rem 1rem 2rem 1rem;
+        height: auto;
+      }
+      #timelineChart {
+        height: 220px;
+      }
+      .table-container {
+        max-height: 320px;
+      }
+      .summary-info {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <nav class="sidebar" aria-label="Main navigation">
+      <h2>NET FORENSICS</h2>
+      <button
+        :class="{ active: currentSection === 'dashboard' }"
+        @click="currentSection = 'dashboard'"
+        type="button"
+      >
+        Dashboard
+      </button>
+      <button
+        :class="{ active: currentSection === 'packets' }"
+        @click="currentSection = 'packets'"
+        type="button"
+      >
+        Packets
+      </button>
+      <button
+        :class="{ active: currentSection === 'summary' }"
+        @click="currentSection = 'summary'"
+        type="button"
+      >
+        Summary
+      </button>
+      <button
+        :class="{ active: currentSection === 'custody' }"
+        @click="currentSection = 'custody'"
+        type="button"
+      >
+        Chain of Custody
+      </button>
+      <button
+        @click="toggleInstructorView"
+        type="button"
+        style="margin-top:auto; margin-left: 1rem; margin-right: 1rem;"
+      >
+        {{ instructorView ? 'User View' : 'Instructor View' }}
+      </button>
+    </nav>
+
+    <main class="main-content" role="main">
+      <h1>Network Forensics Analyzer</h1>
+
+      <div class="upload-section">
+        <input
+          type="file"
+          :disabled="loading"
+          accept=".pcap,.json"
+          @change="uploadFile"
+          aria-label="Upload PCAP or JSON file"
+        />
+        <span v-if="fileName" style="font-family: monospace; user-select: text; color:#88ff88;">
+          {{ fileName }}
+        </span>
+        <button @click="exportJSON" :disabled="!result">Export JSON</button>
+        <button @click="exportCSV" :disabled="!result">Export CSV</button>
+        <button @click="exportCustody" :disabled="!result">Export Custody</button>
+        <div v-if="loading" class="spinner" aria-label="Loading"></div>
+      </div>
+
+      <p v-if="errorMsg" class="error-msg" role="alert">{{ errorMsg }}</p>
+
+      <div v-if="instructorView" class="instructor-banner" role="region" aria-live="polite">
+        Instructor View: Showing additional details and hints.
+      </div>
+
+      <section v-if="currentSection === 'dashboard'">
+        <canvas id="timelineChart" aria-label="Timeline of packets per minute" role="img"></canvas>
+      </section>
+
+      <section v-if="currentSection === 'packets'">
+        <div class="filter-input">
+          <input
+            type="text"
+            placeholder="Filter packets by any field..."
+            v-model="packetFilter"
+            aria-label="Filter packets"
+          />
+        </div>
+        <div class="table-container" role="region" aria-live="polite" tabindex="0">
+          <table>
+            <thead>
+              <tr>
+                <th>No</th>
+                <th>Time</th>
+                <th>Source</th>
+                <th>Destination</th>
+                <th>Protocol</th>
+                <th>Length</th>
+                <th>Info</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="pkt in filteredPackets" :key="pkt.no">
+                <td>{{ pkt.no }}</td>
+                <td>{{ new Date(pkt.time * 1000).toLocaleString() }}</td>
+                <td>{{ pkt.source }}</td>
+                <td>{{ pkt.destination }}</td>
+                <td>{{ pkt.protocol }}</td>
+                <td>{{ pkt.length }}</td>
+                <td>{{ pkt.info }}</td>
+              </tr>
+              <tr v-if="filteredPackets.length === 0">
+                <td colspan="7" style="text-align: center; color: #ff6666;">No packets found</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section v-if="currentSection === 'summary'">
+        <div class="investigation-summary">
+          <div class="summary-section">
+            <h3>Automated Analysis Summary</h3>
+            <div class="summary-info">
+              <div class="info-card">
+                <h4>Total Packets</h4>
+                <div class="info-value">{{ result?.summary?.total_packets || 0 }}</div>
+              </div>
+              <div class="info-card">
+                <h4>Unique Internal IPs</h4>
+                <div class="info-value">{{ result?.summary?.unique_internal_ips || 0 }}</div>
+              </div>
+              <div class="info-card">
+                <h4>Unique External IPs</h4>
+                <div class="info-value">{{ result?.summary?.unique_external_ips || 0 }}</div>
+              </div>
+              <div class="info-card">
+                <h4>Suspicious Activities</h4>
+                <div class="info-value">{{ result?.summary?.suspicious_activity?.length || 0 }}</div>
+              </div>
+            </div>
+            
+            <p><strong>Protocols Distribution:</strong></p>
+            <ul class="summary-list">
+              <li v-for="(count, protocol) in result?.summary?.protocols || {}" :key="protocol">
+                {{ protocol }}: {{ count }}
+              </li>
+            </ul>
+
+            <div v-if="result?.summary?.suspicious_activity?.length > 0" style="margin-top: 1rem;">
+              <p><strong>Suspicious Activities Detected:</strong></p>
+              <ul class="summary-list">
+                <li v-for="(activity, index) in result.summary.suspicious_activity.slice(0, 5)" :key="index">
+                  {{ activity.type }}: {{ activity.source || activity.packet || 'N/A' }}
+                </li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="summary-section">
+            <h3>Student Analysis & Notes</h3>
+            <textarea
+              v-model="studentNotes"
+              @input="updateStudentNotes"
+              class="editable-textarea"
+              placeholder="Enter your analysis, observations, and findings here...
+
+Key areas to analyze:
+- Network topology and communication patterns
+- Suspicious or anomalous traffic
+- Protocol usage and distribution  
+- Potential security incidents
+- Timeline of events
+- Recommendations for further investigation"
+            ></textarea>
+          </div>
+
+          <div class="export-section">
+            <button @click="exportSummaryReport" :disabled="!result">Export Full Summary Report</button>
+            <button @click="exportStudentAnalysis" :disabled="!result || !studentNotes.trim()">Export Student Analysis</button>
+          </div>
+        </div>
+      </section>
+
+      <section v-if="currentSection === 'custody'">
+        <div class="custody-log">
+          <h3 style="color: #22c55e; margin-bottom: 1rem;">Chain of Custody Log</h3>
+          
+          <div v-if="result" style="margin-bottom: 1rem;">
+            <p><strong>Evidence File:</strong> {{ result.filename }}</p>
+            <p><strong>File Hash (SHA256):</strong> {{ result.file_hash }}</p>
+            <p><strong>Analysis Timestamp:</strong> {{ new Date(result.analysis_timestamp).toLocaleString() }}</p>
+          </div>
+
+          <div v-for="(entry, index) in custodyLog" :key="index" class="custody-entry">
+            <div class="custody-timestamp">{{ entry.timestamp }}</div>
+            <div class="custody-action">{{ entry.action }}</div>
+            <div v-if="entry.user" class="custody-action" style="font-size: 0.8em; color: #88cc88;">
+              User: {{ entry.user }}
+            </div>
+            <div v-if="entry.details" class="custody-action" style="font-size: 0.8em; color: #88cc88;">
+              Details: {{ entry.details }}
+            </div>
+          </div>
+
+          <div v-if="custodyLog.length === 0" style="text-align: center; color: #ff6666; padding: 2rem;">
+            No chain of custody entries yet. Upload a file to begin tracking.
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="main.js"></script>
+</body>
+</html>
